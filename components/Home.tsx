@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useRef } from 'react'
-import { PHOTOS, CATEGORIES, STUDIO } from './data'
-import PhotoFrame from './PhotoFrame'
+import { STUDIO } from './data'
 import { Photo } from './data'
 
 declare const gsap: any
@@ -15,9 +14,10 @@ interface Route {
 interface HomeProps {
   onOpen: (p: Photo) => void
   setRoute: (r: Route) => void
+  photos: Photo[]
 }
 
-export default function Home({ onOpen, setRoute }: HomeProps) {
+export default function Home({ onOpen, setRoute, photos }: HomeProps) {
   const introRef = useRef<HTMLParagraphElement>(null)
   const reelRef = useRef<HTMLDivElement>(null)
   const heroImgRef = useRef<HTMLDivElement>(null)
@@ -35,56 +35,55 @@ export default function Home({ onOpen, setRoute }: HomeProps) {
         { scale: 1.06, duration: 16, ease: 'sine.inOut', repeat: -1, yoyo: true }
       )
     }
-  }, [])
+  }, [photos])
 
-  const featured = PHOTOS.find(p => p.id === 'v01')!
-  const reels = PHOTOS.filter(p => p.cat === 'video' && p.id !== 'v01')
+  const categories = Array.from(new Set(photos.map(p => p.cat)))
+  const featured = photos[0]
 
   return (
     <div data-screen-label="Home" className="page-fade">
       <p ref={introRef} className="home-intro">
-        {STUDIO.name1} {STUDIO.name2} is a director and photographer working across <em>beauty, lifestyle &amp; narrative</em>.
+        <em>{STUDIO.name1} {STUDIO.name2}</em> — people, nature, birds, and the world in between.
       </p>
 
-      <div ref={reelRef} className="home-reel" onClick={() => onOpen(featured)} style={{ cursor: 'zoom-in' }}>
-        <div ref={heroImgRef} style={{ position: 'absolute', inset: 0 }}>
-          <PhotoFrame photo={featured} eager />
-        </div>
-        <div className="reel-badge">Latest · Short film</div>
-        <div className="reel-title">{featured.title.split(' — ')[0]}</div>
-      </div>
-
-      <div className="reel-list">
-        {reels.map(p => (
-          <div key={p.id} className="tile" onClick={() => onOpen(p)}>
-            <PhotoFrame photo={p} />
-            <div className="cap">{p.title}</div>
+      {featured && (
+        <div ref={reelRef} className="home-reel" onClick={() => onOpen(featured)} style={{ cursor: 'zoom-in' }}>
+          <div ref={heroImgRef} style={{ position: 'absolute', inset: 0 }}>
+            <img src={featured.src} alt={featured.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
           </div>
-        ))}
-      </div>
+          <div className="reel-badge">Latest work</div>
+          <div className="reel-title">{featured.title}</div>
+        </div>
+      )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 56, paddingTop: 28, borderTop: '1px solid var(--rule)' }}>
         <div style={{ fontFamily: 'var(--display)', fontWeight: 600, fontStyle: 'italic', fontSize: 26, letterSpacing: '-0.02em' }}>
-          Selected stills, by category →
+          Browse by category →
         </div>
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--muted)', letterSpacing: '0.06em' }}>
-          {CATEGORIES.length} categories · {PHOTOS.length} works
+          {categories.length} categories · {photos.length} works
         </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 16, marginTop: 20 }}>
-        {CATEGORIES.filter(c => c.id !== 'video').slice(0, 6).map(c => {
-          const sample = PHOTOS.find(p => p.cat === c.id)
+        {categories.slice(0, 6).map(catId => {
+          const sample = photos.find(p => p.cat === catId)
           return (
-            <div key={c.id} className="tile" style={{ aspectRatio: '4/5' }} onClick={() => setRoute({ kind: 'category', cat: c.id })}>
-              {sample && <PhotoFrame photo={sample} />}
+            <div key={catId} className="tile" style={{ aspectRatio: '4/5' }} onClick={() => setRoute({ kind: 'category', cat: catId })}>
+              {sample?.src && <img src={sample.src} alt={catId} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
               <div className="cap" style={{ opacity: 1, transform: 'none', left: 14, bottom: 14, fontSize: 12 }}>
-                {c.name.toUpperCase()} →
+                {catId.replace(/-/g, ' ').toUpperCase()} →
               </div>
             </div>
           )
         })}
       </div>
+
+      {photos.length === 0 && (
+        <div style={{ marginTop: 60, textAlign: 'center', color: 'var(--muted)', fontFamily: 'var(--mono)', fontSize: 12 }}>
+          Loading photos…
+        </div>
+      )}
     </div>
   )
 }

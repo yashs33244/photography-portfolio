@@ -44,9 +44,9 @@ export default function Settings() {
         <div className="panel">
           <div className="panel-h"><h3>Social</h3></div>
           <div className="drawer" style={{ padding: 0, height: 'auto', boxShadow: 'none', width: 'auto' }}>
-            <div className="field"><label>Instagram</label><input defaultValue="@marenholt.studio" /></div>
-            <div className="field"><label>Vimeo</label><input defaultValue="vimeo.com/marenholt" /></div>
-            <div className="field"><label>Representation</label><input defaultValue={STUDIO.reps} /></div>
+            <div className="field"><label>Instagram</label><input defaultValue={STUDIO.instagram} /></div>
+            <div className="field"><label>X / Twitter</label><input defaultValue={STUDIO.twitter} /></div>
+            <div className="field"><label>LinkedIn</label><input defaultValue={STUDIO.linkedin} /></div>
           </div>
         </div>
 

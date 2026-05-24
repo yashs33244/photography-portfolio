@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { Category, PH } from '../data'
-import PhotoFrame from '../PhotoFrame'
+import { Category } from '../data'
 
 declare const gsap: any
 
@@ -14,27 +13,21 @@ interface UploadFile {
   id: string
   name: string
   size: string
-  src: string
-  exif: string
+  file: File
   progress: number
-  status: string
+  status: 'queued' | 'uploading' | 'done' | 'error'
+  errorMsg?: string
 }
 
 export default function Upload({ categories, onDone }: UploadProps) {
   const [files, setFiles] = useState<UploadFile[]>([])
-  const [defaultCat, setDefaultCat] = useState(categories[1]?.id || 'editorial')
+  const [defaultCat, setDefaultCat] = useState(categories[0]?.id || 'moments')
   const [defaultTags, setDefaultTags] = useState('')
   const [defaultYear, setDefaultYear] = useState(new Date().getFullYear())
   const [over, setOver] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const dropRef = useRef<HTMLDivElement>(null)
-
-  const sampleFiles = [
-    { name: 'IMG_2241.RAW', size: '38.2 MB', src: PH('1502082553048-f009c37129b9'), exif: 'Leica Q3 · ƒ1.7 · ISO 400' },
-    { name: 'IMG_2244.RAW', size: '41.6 MB', src: PH('1506905925346-21bda4d32df4'), exif: 'Leica Q3 · ƒ2.8 · ISO 200' },
-    { name: 'IMG_2247.RAW', size: '36.9 MB', src: PH('1469854523086-cc02fe5d8800'), exif: 'Leica Q3 · ƒ4.0 · ISO 100' },
-    { name: 'IMG_2250.RAW', size: '40.1 MB', src: PH('1488426862026-3ee34a7d66df'), exif: 'Sony A7IV · 85mm · ƒ1.8' },
-    { name: 'IMG_2253.RAW', size: '37.4 MB', src: PH('1483985988355-763728e1935b'), exif: 'Sony A7IV · 50mm · ƒ2.0' },
-  ]
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (typeof gsap !== 'undefined') {
@@ -42,53 +35,92 @@ export default function Upload({ categories, onDone }: UploadProps) {
     }
   }, [])
 
-  const beginSimulatedUpload = () => {
-    const next: UploadFile[] = sampleFiles.map((f, i) => ({ ...f, id: 'u' + Date.now() + '-' + i, progress: 0, status: 'queued' }))
-    setFiles(next)
-    next.forEach((f, i) => {
-      setTimeout(() => {
-        const interval = setInterval(() => {
-          setFiles(curr => curr.map(x => {
-            if (x.id !== f.id) return x
-            const inc = 6 + Math.random() * 10
-            const p = Math.min(100, x.progress + inc)
-            return { ...x, progress: p, status: p < 100 ? 'uploading' : 'done' }
-          }))
-        }, 220)
-        setTimeout(() => clearInterval(interval), 2400 + Math.random() * 800)
-      }, i * 350)
-    })
+  const addFiles = (fileList: FileList) => {
+    const newFiles: UploadFile[] = Array.from(fileList).map(f => ({
+      id: Date.now() + '-' + Math.random().toString(36).slice(2),
+      name: f.name,
+      size: (f.size / 1024 / 1024).toFixed(1) + ' MB',
+      file: f,
+      progress: 0,
+      status: 'queued',
+    }))
+    setFiles(prev => [...prev, ...newFiles])
   }
 
-  const totalSize = files.length ? files.reduce((sum, f) => sum + parseFloat(f.size), 0).toFixed(1) + ' MB' : '0 MB'
+  const uploadAll = async () => {
+    if (uploading || files.length === 0) return
+    setUploading(true)
+    const tags = defaultTags.split(',').map(t => t.trim()).filter(Boolean)
+
+    for (const f of files) {
+      if (f.status === 'done') continue
+      setFiles(prev => prev.map(x => x.id === f.id ? { ...x, status: 'uploading', progress: 10 } : x))
+
+      try {
+        const fd = new FormData()
+        fd.append('file', f.file)
+        fd.append('cat', defaultCat)
+        fd.append('tags', tags.join(','))
+        fd.append('year', String(defaultYear))
+        fd.append('location', 'India')
+        fd.append('title', f.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' '))
+
+        setFiles(prev => prev.map(x => x.id === f.id ? { ...x, progress: 40 } : x))
+
+        const res = await fetch('/api/upload', { method: 'POST', body: fd })
+        const data = await res.json()
+
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Upload failed')
+
+        setFiles(prev => prev.map(x => x.id === f.id ? { ...x, status: 'done', progress: 100 } : x))
+      } catch (err: any) {
+        setFiles(prev => prev.map(x => x.id === f.id ? { ...x, status: 'error', errorMsg: err.message, progress: 0 } : x))
+      }
+    }
+    setUploading(false)
+  }
+
   const doneCount = files.filter(f => f.status === 'done').length
+  const totalSize = files.length ? files.reduce((s, f) => s + parseFloat(f.size), 0).toFixed(1) + ' MB' : '0 MB'
 
   return (
     <div>
       <div className="admin-head upload-fade">
         <div>
           <h1 className="admin-h1">Bulk <em>upload</em></h1>
-          <div className="admin-sub">Drag photos in or click to browse · uploads stream to R2</div>
+          <div className="admin-sub">Drag photos in or click to browse · uploads go to Cloudflare R2</div>
         </div>
         <div className="admin-actions">
           <button className="btn ghost" onClick={() => setFiles([])}>Clear</button>
-          <button className="btn primary" disabled={doneCount === 0} onClick={onDone}>Finish &amp; view library →</button>
+          <button className="btn primary" disabled={files.length === 0 || uploading} onClick={uploadAll}>
+            {uploading ? 'Uploading…' : `Upload ${files.length} file${files.length !== 1 ? 's' : ''} →`}
+          </button>
+          <button className="btn ghost" disabled={doneCount === 0} onClick={onDone}>Finish &amp; view library →</button>
         </div>
       </div>
+
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={e => e.target.files && addFiles(e.target.files)}
+      />
 
       <div
         ref={dropRef}
         className={`dropzone upload-fade ${over ? 'over' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setOver(true) }}
         onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); beginSimulatedUpload() }}
-        onClick={beginSimulatedUpload}
+        onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files) }}
+        onClick={() => inputRef.current?.click()}
         style={{ cursor: 'pointer' }}
       >
         <div className="icon">↓</div>
         <h3>Drop photos to upload</h3>
-        <p>JPG · PNG · TIFF · RAW · WEBP — up to 80 MB each</p>
-        <button className="btn primary" onClick={(e) => { e.stopPropagation(); beginSimulatedUpload() }}>Browse files</button>
+        <p>JPG · PNG · WEBP — up to 80 MB each</p>
+        <button className="btn primary" onClick={e => { e.stopPropagation(); inputRef.current?.click() }}>Browse files</button>
       </div>
 
       <div className="upload-meta upload-fade" style={{ marginTop: 24 }}>
@@ -100,7 +132,7 @@ export default function Upload({ categories, onDone }: UploadProps) {
         </div>
         <div className="field">
           <label>Apply tags (comma-separated)</label>
-          <input value={defaultTags} onChange={(e) => setDefaultTags(e.target.value)} placeholder="35mm, natural light, editorial" />
+          <input value={defaultTags} onChange={(e) => setDefaultTags(e.target.value)} placeholder="nature, birds, india" />
         </div>
         <div className="field">
           <label>Year</label>
@@ -115,20 +147,17 @@ export default function Upload({ categories, onDone }: UploadProps) {
               <em style={{ fontWeight: 500, color: 'var(--accent)', textTransform: 'none', letterSpacing: '-0.02em' }}>{doneCount}</em> of {files.length} uploaded
             </h3>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--muted)', letterSpacing: '0.06em' }}>
-              {totalSize} total · streaming to R2 / portfolio-prod
+              {totalSize} total · streaming to R2
             </div>
           </div>
           {files.map(f => (
             <div className={`file-row ${f.status === 'done' ? 'done' : ''}`} key={f.id}>
-              <div className="thumb" style={{ position: 'relative' }}>
-                <PhotoFrame photo={{ id: f.id, cat: 'archive', title: f.name, year: new Date().getFullYear(), location: 'incoming', src: f.src, tags: [], span: 4, ar: '1/1' }} text={false} />
-              </div>
               <div>
                 <div className="name">{f.name}</div>
-                <div className="exif">{f.exif}</div>
+                <div className="exif">{f.status === 'error' ? `Error: ${f.errorMsg}` : f.size}</div>
               </div>
               <div className="size">{f.size}</div>
-              <div className="status">{f.status.toUpperCase()}</div>
+              <div className="status" style={{ color: f.status === 'error' ? '#ff4444' : undefined }}>{f.status.toUpperCase()}</div>
               <div className="progress-wrap"><div className="progress" style={{ width: f.progress + '%' }}></div></div>
               <div className="pct">{Math.round(f.progress)}%</div>
             </div>

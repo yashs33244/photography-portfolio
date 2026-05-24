@@ -11,6 +11,7 @@ interface LoginProps {
 export default function Login({ onAuth }: LoginProps) {
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
+  const [loading, setLoading] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
@@ -21,13 +22,26 @@ export default function Login({ onAuth }: LoginProps) {
     )
   }, [])
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (pw === 'admin123') {
-      gsap.to(formRef.current, { opacity: 0, y: -10, duration: 0.3, onComplete: onAuth })
-    } else {
-      setErr('Incorrect password. Try "admin123".')
-      gsap.fromTo(formRef.current, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.3)' })
+    setLoading(true)
+    setErr('')
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw }),
+      })
+      if (res.ok) {
+        gsap.to(formRef.current, { opacity: 0, y: -10, duration: 0.3, onComplete: onAuth })
+      } else {
+        setErr('Incorrect password.')
+        gsap.fromTo(formRef.current, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.3)' })
+      }
+    } catch {
+      setErr('Network error. Please try again.')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -55,14 +69,15 @@ export default function Login({ onAuth }: LoginProps) {
           <input
             type="password"
             value={pw}
-            onChange={(e) => { setPw(e.target.value); setErr('') }}
+            onChange={e => { setPw(e.target.value); setErr('') }}
             placeholder="••••••••"
             autoFocus
           />
         </div>
         <div className="err">{err}</div>
-        <button type="submit" className="btn primary" style={{ width: '100%' }}>Enter Studio</button>
-        <div className="lhint">Hint: use <kbd>admin123</kbd> for this demo. Single-user system — no public sign-up.</div>
+        <button type="submit" className="btn primary" style={{ width: '100%' }} disabled={loading}>
+          {loading ? 'Checking…' : 'Enter Studio'}
+        </button>
       </form>
     </div>
   )

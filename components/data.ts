@@ -76,21 +76,26 @@ export const PHOTOS: Photo[] = [
 ]
 
 export const CATEGORIES: Category[] = [
-  { id: 'video', name: 'Video', slug: 'video', kind: 'motion' },
-  { id: 'portrait', name: 'Portrait', slug: 'portrait', kind: 'still' },
-  { id: 'editorial', name: 'Editorial', slug: 'editorial', kind: 'still' },
-  { id: 'fashion', name: 'Fashion', slug: 'fashion', kind: 'still' },
-  { id: 'travel', name: 'Travel', slug: 'travel', kind: 'still' },
-  { id: 'archive', name: 'Archive', slug: 'archive', kind: 'still' },
+  { id: 'people', name: 'People', slug: 'people', kind: 'still' },
+  { id: 'nature', name: 'Nature', slug: 'nature', kind: 'still' },
+  { id: 'birds', name: 'Birds', slug: 'birds', kind: 'still' },
+  { id: 'skies', name: 'Skies', slug: 'skies', kind: 'still' },
+  { id: 'architecture', name: 'Architecture', slug: 'architecture', kind: 'still' },
+  { id: 'foggy-nights', name: 'Foggy Nights', slug: 'foggy-nights', kind: 'still' },
+  { id: 'yellows', name: 'Yellows', slug: 'yellows', kind: 'still' },
+  { id: 'moments', name: 'Moments', slug: 'moments', kind: 'still' },
 ]
 
 export const STUDIO = {
-  name1: 'Maren',
-  name2: 'Holt',
-  tagline: 'Studio — est. 2018',
-  location: 'Los Angeles · Mexico City',
-  email: 'studio@marenholt.com',
-  reps: 'Ashbury & Lane / hello@ashburylane.com',
+  name1: 'Yash',
+  name2: 'Singh',
+  tagline: 'Photography — Meerut, India',
+  location: 'Meerut, India',
+  email: 'yashs3324@gmail.com',
+  instagram: 'https://www.instagram.com/yash.shot_that/',
+  linkedin: 'https://www.linkedin.com/in/yash-singh-2757aa1b4/',
+  twitter: 'https://x.com/yash_s33244',
+  gear: 'Sony ZV-E10 Mark II · Samsung S24 FE',
 }
 
 export const ACTIVITY: ActivityItem[] = [

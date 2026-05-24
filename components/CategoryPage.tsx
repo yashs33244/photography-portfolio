@@ -1,28 +1,32 @@
 'use client'
-import { PHOTOS, CATEGORIES, Photo } from './data'
+import { useMemo } from 'react'
+import { Photo } from './data'
 import EditorialGrid from './EditorialGrid'
 
 interface CategoryPageProps {
   catId: string
   onOpen: (p: Photo) => void
+  photos: Photo[]
 }
 
-export default function CategoryPage({ catId, onOpen }: CategoryPageProps) {
-  const cat = CATEGORIES.find(c => c.id === catId)!
-  const photos = PHOTOS.filter(p => p.cat === catId)
+export default function CategoryPage({ catId, onOpen, photos }: CategoryPageProps) {
+  // Memoize so a parent re-render (e.g. closing the lightbox) never creates a
+  // new array reference — EditorialGrid's loader won't reset spuriously.
+  const catPhotos = useMemo(() => photos.filter(p => p.cat === catId), [photos, catId])
+  const catName = catId.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
   return (
-    <div data-screen-label={`Category ${cat.name}`} className="page-fade">
+    <div data-screen-label={`Category ${catName}`} className="page-fade">
       <div className="page-head">
         <h1 className="page-title">
-          {cat.name} <em>—</em>{' '}
+          {catName} <em>—</em>{' '}
           <span style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-            {String(photos.length).padStart(2, '0')} works
+            {String(catPhotos.length).padStart(2, '0')} works
           </span>
         </h1>
-        <div className="page-meta">2022 — 2025</div>
+        <div className="page-meta">2020 — 2026</div>
       </div>
-      <EditorialGrid photos={photos} onOpen={onOpen} />
+      <EditorialGrid photos={catPhotos} onOpen={onOpen} />
     </div>
   )
 }
