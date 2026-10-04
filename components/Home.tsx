@@ -49,7 +49,14 @@ export default function Home({ onOpen, setRoute, photos }: HomeProps) {
       {featured && (
         <div ref={reelRef} className="home-reel" onClick={() => onOpen(featured)} style={{ cursor: 'zoom-in' }}>
           <div ref={heroImgRef} style={{ position: 'absolute', inset: 0 }}>
-            <img src={featured.src} alt={featured.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            <img
+              src={featured.src}
+              alt={featured.title}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
           </div>
           <div className="reel-badge">Latest work</div>
           <div className="reel-title">{featured.title}</div>
@@ -70,7 +77,15 @@ export default function Home({ onOpen, setRoute, photos }: HomeProps) {
           const sample = photos.find(p => p.cat === catId)
           return (
             <div key={catId} className="tile" style={{ aspectRatio: '4/5' }} onClick={() => setRoute({ kind: 'category', cat: catId })}>
-              {sample?.src && <img src={sample.src} alt={catId} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+              {sample?.src && (
+                <img
+                  src={sample.src}
+                  alt={catId}
+                  loading="lazy"
+                  decoding="async"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              )}
               <div className="cap" style={{ opacity: 1, transform: 'none', left: 14, bottom: 14, fontSize: 12 }}>
                 {catId.replace(/-/g, ' ').toUpperCase()} →
               </div>

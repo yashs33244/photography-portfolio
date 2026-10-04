@@ -112,42 +112,17 @@
   .page-title em { font-style: italic; color: var(--accent); font-weight: 500; text-transform: none; letter-spacing: -0.02em; }
   .page-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
 
-  /* ---------- Premium grid loader ---------- */
-  .grid-loader {
-    position: fixed; inset: 0; z-index: 50;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--bg);
-    pointer-events: none;
-    transition: opacity .6s ease;
+  /* ---------- Photo grid (progressive masonry columns) ---------- */
+  /* Explicit columns rather than CSS `columns`: items are appended batch by
+     batch, and a flex column only grows downward — photos already on screen
+     never jump to another column. */
+  .photo-grid { display: flex; align-items: flex-start; gap: 14px; }
+  .photo-grid-col {
+    flex: 1 1 0; min-width: 0;
+    display: flex; flex-direction: column; gap: 14px;
   }
-  .grid-loader-inner {
-    display: flex; flex-direction: column; align-items: center; gap: 16px;
-  }
-  .grid-loader-bar {
-    width: 200px; height: 1px; background: var(--rule); position: relative; overflow: hidden;
-  }
-  .grid-loader-fill {
-    position: absolute; left: 0; top: 0; height: 100%;
-    background: var(--fg);
-    transition: width .35s cubic-bezier(.4,0,.2,1);
-  }
-  .grid-loader-label {
-    font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em;
-    color: var(--muted); text-transform: uppercase;
-  }
-
-  /* ---------- Photo columns (natural aspect ratios) ---------- */
-  .photo-cols {
-    columns: 3;
-    column-gap: 14px;
-    transition: opacity .5s ease;
-  }
-  .photos-hidden { opacity: 0; }
-  .photos-visible { opacity: 1; transition: opacity .6s ease; }
 
   .photo-col-item {
-    break-inside: avoid;
-    margin-bottom: 14px;
     cursor: zoom-in;
     position: relative;
     overflow: hidden;
@@ -158,12 +133,41 @@
     display: block;
     width: 100%;
     height: auto;
-    transition: transform .9s cubic-bezier(.2,.7,.2,1);
     opacity: 0;
     transition: opacity .5s ease, transform .9s cubic-bezier(.2,.7,.2,1);
   }
   .photo-col-img.loaded { opacity: 1; }
   .photo-col-item:hover .photo-col-img { transform: scale(1.025); }
+
+  /* Reserves the photo's box while its image is still downloading. */
+  .photo-col-skeleton {
+    width: 100%;
+    background: var(--bg-tint);
+    position: relative;
+    overflow: hidden;
+  }
+  .photo-col-skeleton::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent 0%, oklch(1 0 0 / 0.5) 50%, transparent 100%);
+    animation: skeleton-sweep 1.6s ease-in-out infinite;
+  }
+  @keyframes skeleton-sweep {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(100%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .photo-col-skeleton::after { animation: none; }
+  }
+
+  /* Trips the observer that mounts the next batch. */
+  .photo-grid-sentinel {
+    min-height: 40px; margin-top: 26px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .photo-grid-more {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em;
+    color: var(--muted); text-transform: uppercase;
+  }
 
   .photo-col-caption {
     position: absolute; bottom: 0; left: 0; right: 0;
@@ -814,9 +818,9 @@
     .app { grid-template-columns: 1fr; }
     .content { padding: 72px 16px 60px; } /* 72px clears fixed top bar */
 
-    /* Photo columns → 2 on mobile */
-    .photo-cols { columns: 2; column-gap: 8px; }
-    .photo-col-item { margin-bottom: 8px; }
+    /* Photo grid → tighter gaps on mobile */
+    .photo-grid { gap: 8px; }
+    .photo-grid-col { gap: 8px; }
 
     /* Home */
     .home-intro { font-size: 18px; margin-bottom: 28px; }
@@ -858,9 +862,6 @@
     .lb-meta { margin-top: 10px; flex-direction: column; gap: 4px; }
     .lb-meta .title { font-size: 15px; }
 
-    /* Grid loader */
-    .grid-loader-bar { width: 140px; }
-
     /* Footer */
     footer { flex-direction: column; gap: 8px; }
 
@@ -882,7 +883,6 @@
     .sidebar { padding: 32px 20px 24px; }
     .logo { font-size: 34px; }
     .content { padding: 32px 32px 60px; }
-    .photo-cols { columns: 2; }
     .page-title { font-size: 42px; }
     .about-top { grid-template-columns: 220px 1fr; gap: 36px; }
     .about-name { font-size: 42px; }
@@ -893,7 +893,6 @@
 
   /* Tiny phones */
   @media (max-width: 400px) {
-    .photo-cols { columns: 1; }
     .reel-list { grid-template-columns: 1fr; }
     .mobile-nav { width: 100vw; }
   }

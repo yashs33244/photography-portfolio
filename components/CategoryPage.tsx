@@ -11,7 +11,8 @@ interface CategoryPageProps {
 
 export default function CategoryPage({ catId, onOpen, photos }: CategoryPageProps) {
   // Memoize so a parent re-render (e.g. closing the lightbox) never creates a
-  // new array reference — EditorialGrid's loader won't reset spuriously.
+  // new array reference — EditorialGrid would otherwise re-mount from the
+  // first batch again.
   const catPhotos = useMemo(() => photos.filter(p => p.cat === catId), [photos, catId])
   const catName = catId.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
